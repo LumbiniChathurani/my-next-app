@@ -17,46 +17,27 @@ type Reading = {
 export default function Home() {
   const [readings, setReadings] = useState<Reading[]>([]);
   const [loading, setLoading] = useState(true);
-
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     async function fetchData() {
+      const since = new Date();
+      since.setDate(since.getDate() - 7);
+
       const { data, error } = await supabase
         .from("aq_readings")
-        .select(`aqi,date,stations(station_name,lat,lon)`)
-        .order("date", { ascending: false });
-
-        console.log("RAW DATA:", data);
-      console.log("ERROR:", error);
+        .select("aqi, date, stations!inner(station_name, lat, lon)")
+        .gte("date", since.toISOString())
+        .order("date", { ascending: false })
+        .limit(5000) // raise if you need more; default cap is 1000
+        .returns<Reading[]>();
 
       if (error) {
-        console.error("SUPABASE ERROR:", error);
-        setLoading(false);
-        return;
+        console.error("Supabase error:", error);
+        setError(error.message);
+      } else {
+        setReadings(data ?? []);
       }
-
-      if (!data) {
-        setLoading(false);
-        return;
-      }
-
-      const formatted = (data as any[])
-        .filter((r) => r.stations)
-        .map((r) => ({
-          aqi: r.aqi,
-          date: r.date,
-          stations: r.stations,
-        }));
-
-      // ✅ Filter for only past 7 days
-      const sevenDaysAgo = new Date();
-      sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 8);
-
-      const past7Days = formatted.filter(
-        (r) => new Date(r.date) >= sevenDaysAgo
-      );
-
-      setReadings(past7Days);
       setLoading(false);
     }
 
@@ -64,6 +45,7 @@ export default function Home() {
   }, []);
 
   if (loading) return <p className="p-4">Loading AQI data...</p>;
+  if (error) return <p className="p-4 text-red-600">Failed to load data: {error}</p>;
 
   return <AQITable readings={readings} />;
 }
