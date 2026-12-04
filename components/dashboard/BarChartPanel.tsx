@@ -16,8 +16,8 @@ type Props = {
 // Database name -> name shown in the chart
 const DISPLAY_NAMES: Record<string, string> = {
   "manthai-west-divisional-sectariat-by-cea": "Mannar",
-  "FECT-Test run 4": "Akurana",
-  "OSC Sensor 4": "Pelawatte",
+  "FECT-Test run 4": "Akurana-PA",
+  "OSC Sensor 4": "Pelawatte-PA",
 };
 
 export default function BarChartPanel({ readings, metric, metricLabel }: Props) {
