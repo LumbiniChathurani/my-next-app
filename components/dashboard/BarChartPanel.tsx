@@ -13,6 +13,13 @@ type Props = {
   metricLabel: string;
 };
 
+// Database name -> name shown in the chart
+const DISPLAY_NAMES: Record<string, string> = {
+  "manthai-west-divisional-sectariat-by-cea": "Mannar",
+  "FECT-Test run 4": "Akurana",
+  "OSC Sensor 4": "Pelawatte",
+};
+
 export default function BarChartPanel({ readings, metric, metricLabel }: Props) {
   const data = useMemo(() => {
     const byStation: Record<string, { sum: number; count: number; source: string }> = {};
@@ -26,12 +33,15 @@ export default function BarChartPanel({ readings, metric, metricLabel }: Props) 
       byStation[r.station_name].count += 1;
     }
     return Object.entries(byStation)
-      .map(([name, { sum, count, source }]) => ({
-        name: name.length > 18 ? name.slice(0, 18) + "…" : name,
-        fullName: name,
-        avg: Math.round((sum / count) * 10) / 10,
-        source,
-      }))
+      .map(([name, { sum, count, source }]) => {
+        const displayName = DISPLAY_NAMES[name] ?? name;
+        return {
+          name: displayName.length > 18 ? displayName.slice(0, 18) + "…" : displayName,
+          fullName: displayName,
+          avg: Math.round((sum / count) * 10) / 10,
+          source,
+        };
+      })
       .sort((a, b) => b.avg - a.avg);
   }, [readings, metric]);
 
@@ -74,7 +84,7 @@ export default function BarChartPanel({ readings, metric, metricLabel }: Props) 
               labelFormatter={(_: any, payload: readonly any[]) => payload?.[0]?.payload?.fullName ?? ""}
             />
             <Bar dataKey="avg" radius={[0, 6, 6, 0]}>
-              {data.map((entry, i) => (
+              {data.map((entry) => (
                 <Cell
                   key={entry.name}
                   fill={metric === "aqi_overall" ? getAQIColor(entry.avg) : (entry.source === "purpleair" ? "#a855f7" : "#3b82f6")}
